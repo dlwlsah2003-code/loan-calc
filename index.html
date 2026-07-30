@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#EFE7DA">
+<link rel="manifest" href="manifest.json">
+<title>대출 계산기</title>
+<style>
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#EFE7DA;--card:#FAF7F2;--navy:#1428A0;
+  --nl:rgba(20,40,160,0.08);--txt:#0B1F3A;--mid:#4A5568;--light:#8FA0B8;
+  --bdr:rgba(11,31,58,0.09);--red:#D63031;--green:#00875A;
+  --sh:0 2px 8px rgba(11,31,58,0.07);
+}
+html,body{height:100dvh;overflow:hidden}
+body{font-family:'Pretendard Variable','Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  background:var(--bg);color:var(--txt);max-width:480px;margin:0 auto;display:flex;flex-direction:column}
+.hdr{flex-shrink:0;background:var(--card);padding:14px 18px 0;box-shadow:var(--sh);z-index:10}
+.hdr-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.app-title{font-size:17px;font-weight:700}
+.date-badge{font-size:11px;color:var(--light);background:var(--nl);padding:3px 9px;border-radius:20px}
+.tabs{display:flex}
+.tab{flex:1;text-align:center;padding:10px 0 9px;font-size:11.5px;font-weight:500;
+  color:var(--light);cursor:pointer;border-bottom:2.5px solid transparent;transition:all .15s;user-select:none}
+.tab.on{color:var(--navy);font-weight:700;border-bottom-color:var(--navy)}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border-radius:18px;padding:16px 18px;margin-bottom:12px;box-shadow:var(--sh)}
+.clbl{font-size:11px;font-weight:600;color:var(--light);letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:7px 0}
+.row+.row{border-top:1px solid var(--bdr)}
+.lbl{font-size:13px;color:var(--mid)}
+.val{font-size:14px;font-weight:600;color:var(--txt)}
+.val-lg{font-size:22px;font-weight:800;color:var(--navy)}
+.irow{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
+.irow+.irow{border-top:1px solid var(--bdr)}
+.inp{border:1.5px solid var(--bdr);border-radius:10px;padding:7px 12px;
+  font-size:14px;font-weight:600;color:var(--txt);background:var(--bg);
+  font-family:inherit;outline:none;transition:border-color .15s}
+.inp:focus{border-color:var(--navy)}
+.inp-sm{width:72px;text-align:center}
+.inp-md{width:130px;text-align:right}
+.slider-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sl-inp{border:1.5px solid var(--navy);border-radius:10px;padding:6px 12px;
+  font-size:13px;font-weight:700;color:var(--navy);background:var(--nl);
+  font-family:inherit;text-align:right;width:140px;outline:none}
+input[type=range]{-webkit-appearance:none;width:100%;height:5px;border-radius:3px;outline:none;cursor:pointer;
+  background:linear-gradient(to right,var(--navy) 0%,var(--navy) var(--pct,0%),var(--bdr) var(--pct,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;
+  background:var(--navy);box-shadow:0 2px 8px rgba(20,40,160,.35);cursor:pointer}
+.sl-marks{display:flex;justify-content:space-between;margin-top:5px}
+.sl-mark{font-size:10px;color:var(--light)}
+.sl-mark.free{color:var(--green);font-weight:600}
+.rbox{background:var(--nl);border-radius:13px;padding:14px 16px;margin-top:14px}
+.rbox .row{padding:5px 0}
+.rbox .lbl{color:var(--navy);font-weight:500}
+.rbox .val{color:var(--navy)}
+.div{height:1px;background:var(--bdr);margin:10px 0}
+.tgl-grp{display:flex;background:var(--bg);border-radius:9px;padding:2px;gap:2px}
+.tgl{flex:1;padding:5px 8px;border-radius:7px;font-size:11px;font-weight:600;
+  text-align:center;cursor:pointer;color:var(--light);border:none;
+  background:transparent;font-family:inherit;transition:all .15s}
+.tgl.on{background:var(--card);color:var(--navy);box-shadow:0 1px 3px rgba(11,31,58,.12)}
+.btn-p{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;
+  padding:14px;border-radius:14px;background:var(--navy);color:#fff;
+  font-size:15px;font-weight:700;border:none;cursor:pointer;font-family:inherit;margin-bottom:12px}
+.btn-p:active{opacity:.85}
+.btn-p.sm{padding:10px 14px;font-size:13px;margin-bottom:8px}
+.btn-p.danger{background:var(--red)}
+.btn-del{padding:5px 12px;border-radius:8px;background:transparent;color:var(--red);
+  border:1px solid rgba(214,48,49,.2);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+.adj-btn{width:28px;height:28px;border-radius:50%;background:var(--nl);border:none;
+  cursor:pointer;font-size:16px;font-weight:700;color:var(--navy);line-height:1}
+.lcard{background:var(--card);border-radius:18px;padding:16px 18px;margin-bottom:12px;box-shadow:var(--sh)}
+.lcard-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.lname{font-size:15px;font-weight:700;color:var(--txt);border:none;
+  border-bottom:1.5px solid var(--bdr);background:transparent;
+  font-family:inherit;outline:none;padding-bottom:2px;width:160px;transition:border-color .15s}
+.lname:focus{border-bottom-color:var(--navy)}
+.hero{background:var(--navy);border-radius:20px;padding:22px 20px;margin-bottom:12px}
+.hero-lbl{font-size:12px;color:rgba(255,255,255,.65);margin-bottom:6px}
+.hero-amt{font-size:32px;font-weight:800;color:#fff;letter-spacing:-.5px}
+.hero-sub{font-size:12px;color:rgba(255,255,255,.55);margin-top:6px}
+.empty{text-align:center;padding:36px 20px}
+.empty-ico{font-size:36px;margin-bottom:12px}
+.empty-ttl{font-size:14px;color:var(--mid);font-weight:500}
+.empty-dsc{font-size:12px;color:var(--light);margin-top:4px}
+.hint{text-align:center;font-size:12px;color:var(--light);padding:12px 0 4px}
+.save-ts{text-align:center;font-size:11px;color:var(--light);padding:8px 0}
+.green{color:var(--green)!important}.red{color:var(--red)!important}.navy{color:var(--navy)!important}
+.b{font-weight:700}.mt14{margin-top:14px}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:3px}
+.amort-toggle{display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:4px 0}
+.amort-toggle .clbl{margin-bottom:0}
+.amort-chev{font-size:12px;color:var(--light);transition:transform .2s}
+.amort-chev.open{transform:rotate(180deg)}
+.amort-wrap{display:none;margin-top:12px;overflow-x:auto}
+.amort-wrap.open{display:block}
+.amort-tbl{width:100%;border-collapse:collapse;font-size:11px}
+.amort-tbl th{color:var(--light);font-weight:600;text-align:right;padding:4px 3px 6px;border-bottom:1px solid var(--bdr)}
+.amort-tbl th:first-child{text-align:center}
+.amort-tbl td{text-align:right;padding:5px 3px;border-bottom:1px solid var(--bdr)}
+.amort-tbl td:first-child{text-align:center;color:var(--light)}
+.amort-tbl tr.cur td{background:rgba(20,40,160,0.05)}
+.more-btn{background:var(--nl);border:none;border-radius:8px;padding:7px 20px;
+  font-size:12px;color:var(--navy);font-weight:600;cursor:pointer;display:block;margin:10px auto 0}
+.dti-bar-wrap{background:var(--bdr);border-radius:4px;height:8px;margin-top:6px;overflow:hidden}
+.dti-bar{height:100%;border-radius:4px;background:var(--navy);transition:width .4s}
+.dti-bar.warn{background:#F39C12}
+.dti-bar.danger{background:var(--red)}
+.cmp-row{display:flex;gap:8px;margin-top:10px}
+.cmp-box{flex:1;background:var(--bg);border-radius:12px;padding:12px;border:2px solid transparent}
+.cmp-box.win{border-color:var(--green)}
+.cmp-box-ttl{font-size:10px;color:var(--light);font-weight:600;margin-bottom:6px}
+.cmp-box-amt{font-size:17px;font-weight:800;color:var(--navy)}
+.cmp-box.win .cmp-box-amt{color:var(--green)}
+.cmp-box-sub{font-size:10px;color:var(--mid);margin-top:2px}
+.sc-ev{background:var(--bg);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.sc-ev-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sc-step{background:var(--bg);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.sc-step-ttl{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:8px}
+.ym-badge{font-size:11px;color:var(--navy);background:var(--nl);
+  padding:3px 8px;border-radius:20px;font-weight:600;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-row">
+    <div class="app-title">🏠 대출 계산기</div>
+    <div class="date-badge" id="today"></div>
+  </div>
+  <div class="tabs">
+    <div class="tab on" data-t="mortgage">주담대</div>
+    <div class="tab" data-t="extra">추가대출</div>
+    <div class="tab" data-t="total">합산</div>
+    <div class="tab" data-t="scenario">시나리오</div>
+  </div>
+</div>
+
+<div class="scroll">
+
+<!-- ══ 주담대 ══ -->
+<div class="panel on" id="panel-mortgage">
+  <div class="card">
+    <div class="clbl">부산은행 주담대</div>
+    <div class="row"><span class="lbl">대출 원금</span><span class="val">5억 5,000만 원</span></div>
+    <div class="row">
+      <span class="lbl">고정금리 (5년)</span>
+      <span class="val">4.48% <span style="font-size:11px;color:var(--light)">~ 2031.04</span></span>
+    </div>
+    <div class="row">
+      <span class="lbl">변동금리 <span style="font-size:10px;color:var(--light)">(5년 후·신잔액COFIX+1.58%)</span></span>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px">
+        <div style="display:flex;align-items:center;gap:4px">
+          <input class="inp inp-sm" type="number" id="var-cofix" value="2.90" min="0" max="20" step="0.01">
+          <span style="font-size:12px;color:var(--mid)">+1.58%</span>
+        </div>
+        <span style="font-size:11px;font-weight:700;color:var(--navy)" id="var-total">= 4.48%</span>
+      </div>
+    </div>
+    <div class="row"><span class="lbl">상환 방식</span><span class="val">원리금균등 · 30년</span></div>
+    <div class="row"><span class="lbl">실행일 / 납부일</span><span class="val">2026.04.30 / 매월 말일</span></div>
+  </div>
+
+  <div class="card">
+    <div class="clbl">납입 현황</div>
+    <div class="irow">
+      <span class="lbl">납입 횟수</span>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+        <button class="adj-btn" onclick="adjPaid(-1)">−</button>
+        <input class="inp inp-sm" type="number" id="paid-count" min="0" max="360" value="3">
+        <button class="adj-btn" onclick="adjPaid(1)">＋</button>
+        <span style="font-size:12px;color:var(--mid)">회</span>
+        <span class="ym-badge" id="paid-ym">26.07월</span>
+      </div>
+    </div>
+    <div class="div"></div>
+    <div class="row"><span class="lbl">현재 잔액</span><span class="val-lg" id="cur-bal">—</span></div>
+    <div class="row"><span class="lbl">월 납입액</span><span class="val" id="monthly">—</span></div>
+    <div class="row"><span class="lbl">잔여 기간</span><span class="val" id="remain">—</span></div>
+    <div class="row"><span class="lbl">현재 금리 단계</span><span class="val" id="rate-phase">—</span></div>
+  </div>
+
+  <div class="card">
+    <div class="clbl">중도상환 시뮬레이터</div>
+    <div style="margin:4px 0 8px">
+      <div class="slider-head">
+        <span>중도상환 금액</span>
+        <input class="sl-inp" type="text" id="prepay-inp" value="0원" inputmode="numeric">
+      </div>
+      <input type="range" id="prepay-sl" min="0" max="55000000" step="500000" value="0">
+      <div class="sl-marks">
+        <span class="sl-mark">0</span>
+        <span class="sl-mark free">5,500만 무료 ✓</span>
+        <span class="sl-mark" id="sl-max">—</span>
+      </div>
+    </div>
+    <div class="irow" id="fee-row" style="display:none;border-top:1px solid var(--bdr);margin-top:6px">
+      <span class="lbl red" style="font-size:12px">⚠️ 5,500만 초과 — 수수료 부과</span>
+      <span style="font-size:11px;color:var(--red);font-weight:600">1.00% × 잔여일수비율</span>
+    </div>
+    <div id="prepay-result" class="rbox" style="display:none">
+      <div class="row"><span class="lbl">새 월 납입액</span><span class="val b" id="new-monthly">—</span></div>
+      <div class="row"><span class="lbl">월 절감액</span><span class="val green" id="save-monthly">—</span></div>
+      <div class="row"><span class="lbl">총 절감 이자</span><span class="val green" id="save-interest">—</span></div>
+      <div class="row" id="fee-result-row" style="display:none">
+        <span class="lbl">중도상환 수수료</span><span class="val red" id="fee-amt">—</span>
+      </div>
+    </div>
+    <div class="hint" id="prepay-hint">슬라이더를 움직이거나 금액을 입력하세요</div>
+  </div>
+
+  <div class="card">
+    <div class="amort-toggle" onclick="toggleAmort()">
+      <div class="clbl" style="margin-bottom:0">상환 일정표</div>
+      <span class="amort-chev" id="amort-chev">▼</span>
+    </div>
+    <div class="amort-wrap" id="amort-wrap">
+      <table class="amort-tbl">
+        <thead><tr>
+          <th>회차</th><th>납입액</th><th style="color:var(--red)">이자</th>
+          <th style="color:var(--green)">원금</th><th>잔액</th>
+        </tr></thead>
+        <tbody id="amort-body"></tbody>
+      </table>
+      <button class="more-btn" id="amort-more" onclick="loadMoreAmort()" style="display:none">더 보기 (24회)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 추가대출 ══ -->
+<div class="panel" id="panel-extra">
+  <div id="extra-list"></div>
+  <div class="card" id="extra-empty">
+    <div class="empty">
+      <div class="empty-ico">🏦</div>
+      <div class="empty-ttl">추가 대출을 등록하세요</div>
+      <div class="empty-dsc">사내대출(원금균등), 마이너스통장, 카드론 등</div>
+    </div>
+  </div>
+  <button class="btn-p" onclick="addLoan()">＋ 대출 추가</button>
+</div>
+
+<!-- ══ 합산 ══ -->
+<div class="panel" id="panel-total">
+  <div class="hero">
+    <div class="hero-lbl">월 총 납입액</div>
+    <div class="hero-amt" id="grand-monthly">—</div>
+    <div class="hero-sub" id="grand-sub"></div>
+  </div>
+  <div class="card">
+    <div class="clbl">납입 내역</div>
+    <div id="breakdown"></div>
+  </div>
+  <div class="card">
+    <div class="clbl">잔액 현황</div>
+    <div id="bal-list"></div>
+    <div class="div"></div>
+    <div class="row"><span class="lbl b">총 부채</span><span class="val-lg" id="grand-bal" style="font-size:20px">—</span></div>
+  </div>
+
+  <div class="card">
+    <div class="clbl">DTI 분석</div>
+    <div class="irow">
+      <span class="lbl">세전 월 소득</span>
+      <div style="display:flex;align-items:center;gap:4px">
+        <input class="inp inp-md" type="text" id="income-inp" placeholder="금액 입력" inputmode="numeric">
+        <span style="font-size:12px;color:var(--mid)">원</span>
+      </div>
+    </div>
+    <div class="div"></div>
+    <div class="row"><span class="lbl">총 월 납입액</span><span class="val" id="dti-monthly">—</span></div>
+    <div class="row"><span class="lbl b">DTI</span><span class="val b navy" id="dti-pct">소득 입력 필요</span></div>
+    <div class="dti-bar-wrap"><div class="dti-bar" id="dti-bar" style="width:0%"></div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:4px">
+      <span style="font-size:10px;color:var(--light)">0%</span>
+      <span style="font-size:10px;color:#F39C12;font-weight:600">40% 권고선</span>
+      <span style="font-size:10px;color:var(--light)">100%</span>
+    </div>
+    <div style="font-size:11px;text-align:center;margin-top:8px" id="dti-msg"></div>
+  </div>
+
+  <div class="card">
+    <div class="clbl">설정 공유</div>
+    <div style="font-size:12px;color:var(--mid);margin-bottom:12px">현재 입력값 그대로 URL로 공유합니다.</div>
+    <button class="btn-p sm" onclick="shareUrl()">🔗 링크 복사</button>
+    <div style="font-size:11px;color:var(--green);text-align:center;display:none" id="share-msg">✓ 클립보드에 복사됐습니다</div>
+  </div>
+
+  <div class="card">
+    <div class="clbl">설정 초기화</div>
+    <div style="font-size:12px;color:var(--mid);margin-bottom:12px">납입횟수·중도상환·추가대출·소득 등 모든 입력값을 기본값으로 되돌립니다.</div>
+    <button class="btn-p sm danger" onclick="resetAll()">🗑 전체 초기화</button>
+  </div>
+
+  <div class="save-ts" id="save-ts">자동 저장</div>
+</div>
+
+<!-- ══ 시나리오 ══ -->
+<div class="panel" id="panel-scenario">
+  <div class="card">
+    <div class="clbl">다중 중도상환 시나리오</div>
+    <div style="font-size:12px;color:var(--mid);margin-bottom:14px">
+      여러 시점의 중도상환을 계획하면 총 이자 절감 효과를 미리 계산합니다.<br>
+      <span style="color:var(--green);font-size:11px">※ 3년(2029.04.30) 이내 5,500만원까지 수수료 무료</span>
+    </div>
+    <div id="sc-ev-list"></div>
+    <button class="btn-p sm" onclick="addScEv()">＋ 상환 시점 추가</button>
+    <div id="sc-result" style="display:none">
+      <div class="div"></div>
+      <div id="sc-steps"></div>
+      <div class="rbox">
+        <div class="row"><span class="lbl b">총 절감 이자</span><span class="val green b" id="sc-save">—</span></div>
+        <div class="row"><span class="lbl">총 수수료</span><span class="val red" id="sc-fee">—</span></div>
+        <div class="row"><span class="lbl b" style="color:var(--navy)">순 절감액</span><span class="val b navy" id="sc-net">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="clbl">수수료 기간 전후 비교</div>
+    <div style="font-size:12px;color:var(--mid);margin-bottom:12px">지금 상환 vs 2029.04.30(수수료 면제) 이후 — 어느 쪽이 유리한지 자동 비교합니다.</div>
+    <div class="irow">
+      <span class="lbl">비교 금액</span>
+      <div style="display:flex;align-items:center;gap:4px">
+        <input class="inp inp-md" type="text" id="cmp-amt" value="55,000,000" inputmode="numeric"
+          onchange="this.value=Math.round(pNum(this.value)).toLocaleString('ko-KR');updCmp()">
+        <span style="font-size:12px;color:var(--mid)">원</span>
+      </div>
+    </div>
+    <div id="cmp-result"></div>
+  </div>
+</div>
+</div>
+
+<script>
+/* ── 상수 ── */
+const P0=550_000_000, AR=0.0448, N=360, FIXED_N=60;
+const FREE_LIMIT=55_000_000;
+const LOAN_START=new Date('2026-04-30');
+const LOAN_END  =new Date('2056-04-30');
+const FEE_WIN   =new Date('2029-04-30');
+
+/* ── 계산 기초 ── */
+function pmt(P,ar,n){
+  if(!P||P<=0||!n||n<=0)return 0;
+  const r=ar/12;
+  if(r===0)return P/n;
+  const f=Math.pow(1+r,n);
+  return P*r*f/(f-1);
+}
+function bal(P,ar,n,paid){
+  if(paid<=0)return P;
+  const r=ar/12, m=pmt(P,ar,n);
+  if(r===0)return Math.max(0,P-m*paid);
+  const f=Math.pow(1+r,paid);
+  return Math.max(0,P*f - m*(f-1)/r);
+}
+function getMSt(paid){
+  paid=Math.max(0,Math.min(359,paid));
+  const vr=((st.varCofix||2.90)+1.58)/100;
+  if(paid<=FIXED_N){
+    const b=bal(P0,AR,N,paid);
+    return{b,m:pmt(P0,AR,N),rate:AR,phase:'fixed',rem:N-paid};
+  }
+  const b60=bal(P0,AR,N,FIXED_N);
+  const vP=paid-FIXED_N, vN=N-FIXED_N;
+  const b=bal(b60,vr,vN,vP);
+  return{b,m:pmt(b,vr,N-paid),rate:vr,phase:'variable',rem:N-paid};
+}
+function calcFee(amt,refDate){
+  const d=refDate||new Date();
+  if(d>=FEE_WIN)return 0;
+  if(LOAN_END-d<30*24*60*60*1000)return 0;
+  const exc=Math.max(0,amt-FREE_LIMIT);
+  if(exc<=0)return 0;
+  return exc*0.01*((LOAN_END-d)/(LOAN_END-LOAN_START));
+}
+
+/* ── 추가대출 계산 (payType 분기) ── */
+function loanCalc(l){
+  const P=l.amount||0, r=(l.rate||0)/100/12, n=l.months||12;
+  if(l.payType==='principal'){
+    const m=P/n+P*r;
+    const mi=P*r;
+    const ti=P*r*(n+1)/2;
+    return{m,mi,ti};
+  }
+  const m=pmt(P,(l.rate||0)/100,n);
+  const mi=P*r;
+  const ti=Math.max(0,m*n-P);
+  return{m,mi,ti};
+}
+
+/* ── 상태 ── */
+const DEF={paid:3,prepay:0,varCofix:2.90,income:0,loans:[],scEvs:[]};
+function loadSt(){
+  try{
+    const u=new URLSearchParams(location.search).get('d');
+    if(u)return{...DEF,...JSON.parse(decodeURIComponent(u))};
+    const s=localStorage.getItem('lc_v2');
+    return s?{...DEF,...JSON.parse(s)}:{...DEF};
+  }catch{return{...DEF}}
+}
+function save(){
+  try{
+    localStorage.setItem('lc_v2',JSON.stringify(st));
+    const el=document.getElementById('save-ts');
+    if(el)el.textContent='✓ '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+' 저장됨';
+  }catch{}
+}
+let st=loadSt();
+
+/* ── 포맷 ── */
+const f=n=>isNaN(n)||n==null?'—':Math.round(n).toLocaleString('ko-KR')+'원';
+const fK=n=>{n=Math.round(n);return n>=100_000_000?(n/100_000_000).toFixed(1)+'억':n>=10_000?Math.round(n/10_000)+'만':n+''};
+const pNum=s=>parseFloat((s+'').replace(/[^0-9.]/g,''))||0;
+const fInp=n=>n?Math.round(n).toLocaleString('ko-KR')+'원':'0원';
+function setPct(sl){sl.style.setProperty('--pct',(sl.value/sl.max*100).toFixed(1)+'%')}
+
+/* ── 연월 ↔ 회차 ── */
+function ymToPaid(y,m){return(y-2026)*12+(m-5)+1}
+function paidToYM(paid){const tot=paid+4;return{y:2026+Math.floor((tot-1)/12),m:((tot-1)%12)+1}}
+function paidToLabel(paid){const{y,m}=paidToYM(paid);return String(y).slice(2)+'.'+String(m).padStart(2,'0')+'월'}
+function updPaidYM(){const el=document.getElementById('paid-ym');if(el)el.textContent=paidToLabel(st.paid)}
+
+/* ── 주담대 ── */
+function updMortgage(){
+  const{b,m,rate,phase,rem}=getMSt(st.paid);
+  document.getElementById('cur-bal').textContent=f(b);
+  document.getElementById('monthly').textContent=f(m);
+  document.getElementById('remain').textContent=rem+'개월 ('+Math.floor(rem/12)+'년 '+rem%12+'개월)';
+  const pe=document.getElementById('rate-phase');
+  pe.innerHTML=phase==='fixed'
+    ?`<span style="color:var(--navy);font-weight:700">고정 4.48%</span><span style="font-size:11px;color:var(--light);margin-left:6px">변동까지 ${FIXED_N-st.paid}회</span>`
+    :`<span style="color:var(--red);font-weight:700">변동 ${(rate*100).toFixed(2)}%</span><span style="font-size:11px;color:var(--light);margin-left:6px">6개월마다 변동</span>`;
+  const sl=document.getElementById('prepay-sl');
+  sl.max=Math.max(FREE_LIMIT,b);
+  document.getElementById('sl-max').textContent=fK(b);
+  setPct(sl);
+  const pp=st.prepay||0;
+  const hint=document.getElementById('prepay-hint');
+  const res=document.getElementById('prepay-result');
+  if(pp<=0){res.style.display='none';hint.style.display='block';document.getElementById('fee-row').style.display='none';return}
+  hint.style.display='none';res.style.display='block';
+  const hasExc=new Date()<FEE_WIN&&pp>FREE_LIMIT;
+  document.getElementById('fee-row').style.display=hasExc?'flex':'none';
+  document.getElementById('fee-result-row').style.display=hasExc?'flex':'none';
+  if(hasExc)document.getElementById('fee-amt').textContent=f(calcFee(pp));
+  if(pp>=b){
+    document.getElementById('new-monthly').textContent='0원 (완납)';
+    document.getElementById('save-monthly').textContent='▼ '+f(m)+'/월';
+    document.getElementById('save-interest').textContent=f(Math.max(0,m*rem-b));
+    return;
+  }
+  const nb=b-pp,nm=pmt(nb,rate,rem);
+  document.getElementById('new-monthly').textContent=f(nm);
+  document.getElementById('save-monthly').textContent='▼ '+f(m-nm)+'/월';
+  document.getElementById('save-interest').textContent=f(Math.max(0,(m*rem-b)-(nm*rem-nb)));
+}
+function adjPaid(d){
+  st.paid=Math.max(0,Math.min(359,(st.paid||0)+d));
+  document.getElementById('paid-count').value=st.paid;
+  updPaidYM();save();updMortgage();
+  if(document.getElementById('amort-wrap').classList.contains('open'))buildAmort();
+}
+
+/* ── 상환 일정표 ── */
+let amortPage=0;
+function toggleAmort(){
+  const w=document.getElementById('amort-wrap'),c=document.getElementById('amort-chev');
+  const open=!w.classList.contains('open');
+  w.classList.toggle('open',open);c.classList.toggle('open',open);
+  if(open){amortPage=0;buildAmort();}
+}
+function buildAmort(){
+  const{b,m,rate,rem}=getMSt(st.paid);
+  const limit=Math.min((amortPage+1)*24,rem);
+  let html='',curBal=b;
+  for(let i=1;i<=limit;i++){
+    const int=curBal*rate/12,prin=m-int;
+    curBal=Math.max(0,curBal-prin);
+    html+=`<tr${i===1?' class="cur"':''}><td>${st.paid+i}</td><td>${Math.round(m).toLocaleString('ko-KR')}</td><td style="color:var(--red)">${Math.round(int).toLocaleString('ko-KR')}</td><td style="color:var(--green)">${Math.round(prin).toLocaleString('ko-KR')}</td><td>${Math.round(Math.max(0,curBal)/1000)*1000}</td></tr>`;
+  }
+  document.getElementById('amort-body').innerHTML=html;
+  document.getElementById('amort-more').style.display=limit<rem?'block':'none';
+}
+function loadMoreAmort(){amortPage++;buildAmort();}
+
+/* ── 추가대출 ── */
+function addLoan(){
+  st.loans.push({id:Date.now(),name:'사내대출',amount:10_000_000,rate:3.0,rateType:'fixed',months:60,payType:'principal'});
+  save();renderLoans();updTotal();
+}
+function delLoan(id){st.loans=st.loans.filter(l=>l.id!==id);save();renderLoans();updTotal()}
+function setL(id,k,v){const l=st.loans.find(l=>l.id===id);if(!l)return;l[k]=v;save();renderLoans();updTotal()}
+function renderLoans(){
+  const list=document.getElementById('extra-list');
+  const empty=document.getElementById('extra-empty');
+  if(!st.loans.length){list.innerHTML='';empty.style.display='';return}
+  empty.style.display='none';
+  list.innerHTML=st.loans.map(l=>{
+    const{m,mi,ti}=loanCalc(l);
+    const isPrinc=l.payType==='principal';
+    return`<div class="lcard">
+<div class="lcard-head">
+  <input class="lname" value="${l.name.replace(/"/g,'&quot;')}" onchange="setL(${l.id},'name',this.value)" placeholder="대출명">
+  <button class="btn-del" onclick="delLoan(${l.id})">삭제</button>
+</div>
+<div class="irow"><span class="lbl">상환 방식</span>
+  <div class="tgl-grp">
+    <button class="tgl ${!isPrinc?'on':''}" onclick="setL(${l.id},'payType','annuity')">원리금균등</button>
+    <button class="tgl ${isPrinc?'on':''}" onclick="setL(${l.id},'payType','principal')">원금균등</button>
+  </div>
+</div>
+<div class="irow"><span class="lbl">대출금액</span>
+  <input class="inp inp-md" value="${Math.round(l.amount).toLocaleString('ko-KR')}" inputmode="numeric"
+    onchange="setL(${l.id},'amount',pNum(this.value));this.value=Math.round(pNum(this.value)).toLocaleString('ko-KR')">
+</div>
+<div class="irow"><span class="lbl">연이율</span>
+  <div style="display:flex;align-items:center;gap:4px">
+    <input class="inp inp-sm" type="number" value="${l.rate}" min="0" max="30" step="0.05"
+      onchange="setL(${l.id},'rate',parseFloat(this.value)||0)">
+    <span style="font-size:12px;color:var(--mid)">%</span>
+  </div>
+</div>
+<div class="irow"><span class="lbl">금리 유형</span>
+  <div class="tgl-grp">
+    <button class="tgl ${l.rateType==='fixed'?'on':''}" onclick="setL(${l.id},'rateType','fixed')">고정</button>
+    <button class="tgl ${l.rateType==='variable'?'on':''}" onclick="setL(${l.id},'rateType','variable')">변동</button>
+  </div>
+</div>
+<div class="irow"><span class="lbl">상환 기간</span>
+  <div style="display:flex;align-items:center;gap:4px">
+    <input class="inp inp-sm" type="number" value="${l.months}" min="1" max="600"
+      onchange="setL(${l.id},'months',parseInt(this.value)||1)">
+    <span style="font-size:12px;color:var(--mid)">개월</span>
+  </div>
+</div>
+<div class="rbox mt14">
+  <div class="row">
+    <div style="display:flex;align-items:center;gap:6px">
+      <span class="lbl">월 납입액</span>
+      ${isPrinc?'<span style="font-size:10px;color:var(--light)">1회차 기준</span>':''}
+    </div>
+    <span class="val b">${f(m)}</span>
+  </div>
+  <div class="row">
+    <span class="lbl" style="color:var(--red)">이 중 월 이자${isPrinc?' (1회차)':''}</span>
+    <span class="val red">${f(mi)}</span>
+  </div>
+  <div class="row"><span class="lbl">총 이자</span><span class="val" style="font-size:13px">${f(ti)}</span></div>
+</div></div>`}).join('');
+}
+
+/* ── 합산 ── */
+function updTotal(){
+  const{b,m,rate,rem}=getMSt(st.paid);
+  const pp=st.prepay||0;
+  const em=pp>0&&pp<b?pmt(b-pp,rate,rem):m;
+  const xloans=st.loans.map(l=>({name:l.name,mo:loanCalc(l).m,bal:l.amount||0}));
+  const xm=xloans.reduce((s,l)=>s+l.mo,0);
+  const xb=xloans.reduce((s,l)=>s+l.bal,0);
+  document.getElementById('grand-monthly').textContent=f(em+xm);
+  document.getElementById('grand-sub').textContent=xloans.length?`주담대 ${f(em)} + 추가 ${f(xm)}`:'주담대만';
+  let bk=`<div class="row"><span class="lbl">부산은행 주담대</span><span class="val">${f(em)}</span></div>`;
+  xloans.forEach(l=>bk+=`<div class="row"><span class="lbl">${l.name}</span><span class="val">${f(l.mo)}</span></div>`);
+  document.getElementById('breakdown').innerHTML=bk;
+  let bl=`<div class="row"><span class="lbl">주담대 잔액</span><span class="val">${f(b)}</span></div>`;
+  xloans.forEach(l=>bl+=`<div class="row"><span class="lbl">${l.name}</span><span class="val">${f(l.bal)}</span></div>`);
+  document.getElementById('bal-list').innerHTML=bl;
+  document.getElementById('grand-bal').textContent=f(b+xb);
+  updDTI(em+xm);
+}
+
+/* ── DTI ── */
+function updDTI(totalMo){
+  if(totalMo==null){
+    const{b,m,rate,rem}=getMSt(st.paid);
+    totalMo=m+st.loans.reduce((s,l)=>s+loanCalc(l).m,0);
+  }
+  document.getElementById('dti-monthly').textContent=f(totalMo);
+  const inc=st.income||0;
+  if(!inc){document.getElementById('dti-pct').textContent='소득 입력 필요';return}
+  const dti=totalMo/inc*100;
+  document.getElementById('dti-pct').textContent=dti.toFixed(1)+'%';
+  const bar=document.getElementById('dti-bar');
+  bar.style.width=Math.min(100,dti).toFixed(1)+'%';
+  bar.className='dti-bar'+(dti>=60?' danger':dti>=40?' warn':'');
+  document.getElementById('dti-msg').textContent=dti<40?'✅ 안정적 수준':dti<60?'⚠️ 부채 비율 높음 — 추가 대출 신중히':'🔴 위험 수준';
+  document.getElementById('dti-msg').style.color=dti<40?'var(--green)':dti<60?'#F39C12':'var(--red)';
+}
+
+/* ── URL 공유 ── */
+function shareUrl(){
+  try{
+    const url=location.origin+location.pathname+'?d='+encodeURIComponent(JSON.stringify(st));
+    navigator.clipboard.writeText(url).then(()=>{
+      const msg=document.getElementById('share-msg');
+      msg.style.display='block';setTimeout(()=>msg.style.display='none',3000);
+    });
+  }catch{alert('주소창 URL을 직접 복사하세요.')}
+}
+
+/* ── 전체 초기화 ── */
+function resetAll(){
+  if(!confirm('모든 입력값(납입횟수·중도상환·추가대출·소득 등)을 초기화하시겠습니까?'))return;
+  localStorage.removeItem('lc_v2');
+  location.replace(location.pathname);
+}
+
+/* ── 시나리오: 다중 중도상환 ── */
+function addScEv(){
+  const ym=paidToYM(st.paid);let ny=ym.y,nm_=ym.m+1;
+  if(nm_>12){ny++;nm_=1;}
+  st.scEvs=st.scEvs||[];
+  st.scEvs.push({id:Date.now(),y:ny,m:nm_,amt:FREE_LIMIT});
+  save();renderScEvs();
+}
+function delScEv(id){st.scEvs=(st.scEvs||[]).filter(e=>e.id!==id);save();renderScEvs()}
+function setScEv(id,k,v){const e=(st.scEvs||[]).find(e=>e.id===id);if(!e)return;e[k]=v;save();renderScEvs()}
+function renderScEvs(){
+  const evs=st.scEvs||[];
+  document.getElementById('sc-ev-list').innerHTML=evs.map((ev,i)=>`
+    <div class="sc-ev">
+      <div class="sc-ev-head">
+        <span style="font-size:12px;font-weight:700;color:var(--navy)">${i+1}차 상환</span>
+        <button class="btn-del" onclick="delScEv(${ev.id})">삭제</button>
+      </div>
+      <div class="irow"><span class="lbl">연도</span>
+        <input class="inp inp-sm" type="number" value="${ev.y}" min="2026" max="2056"
+          onchange="setScEv(${ev.id},'y',parseInt(this.value)||2026)">
+      </div>
+      <div class="irow"><span class="lbl">월</span>
+        <input class="inp inp-sm" type="number" value="${ev.m}" min="1" max="12"
+          onchange="setScEv(${ev.id},'m',parseInt(this.value)||1)">
+      </div>
+      <div class="irow"><span class="lbl">상환 금액</span>
+        <input class="inp inp-md" value="${Math.round(ev.amt).toLocaleString('ko-KR')}" inputmode="numeric"
+          onchange="setScEv(${ev.id},'amt',pNum(this.value));this.value=Math.round(pNum(this.value)).toLocaleString('ko-KR')">
+      </div>
+    </div>`).join('');
+  calcScenario(evs);
+}
+function calcScenario(evs){
+  const res=document.getElementById('sc-result');
+  if(!evs||!evs.length){res.style.display='none';return}
+  const sorted=evs.map(ev=>({...ev,paid:ymToPaid(ev.y,ev.m)}))
+    .filter(ev=>ev.paid>st.paid&&ev.paid<N).sort((a,b)=>a.paid-b.paid);
+  if(!sorted.length){res.style.display='none';return}
+  const{b:startBal,m:startM,rate:startRate,rem:startRem}=getMSt(st.paid);
+  const baseTotalInt=startM*startRem-startBal;
+  let curBal=startBal,curRate=startRate,curRem=startRem,curPaid=st.paid,curM=startM,totalFee=0;
+  const steps=[];
+  for(const ev of sorted){
+    const periods=ev.paid-curPaid;
+    curBal=bal(curBal,curRate,curRem,periods);
+    curRem-=periods;curPaid=ev.paid;
+    const ym=paidToYM(ev.paid);
+    const evDate=new Date(ym.y,ym.m-1,30);
+    const fee=calcFee(ev.amt,evDate);totalFee+=fee;
+    const balBefore=curBal,prepay=Math.min(ev.amt,curBal);
+    curBal=Math.max(0,curBal-prepay);
+    const oldM=curM;curM=pmt(curBal,curRate,curRem);
+    steps.push({label:`${ev.y}.${String(ev.m).padStart(2,'0')} (${ev.paid}회차)`,
+      balBefore,prepay,fee,balAfter:curBal,oldM,newM:curM});
+  }
+  const totalSave=Math.max(0,baseTotalInt-(curM*curRem-curBal));
+  const netSave=totalSave-totalFee;
+  document.getElementById('sc-steps').innerHTML=steps.map((s,i)=>`
+    <div class="sc-step">
+      <div class="sc-step-ttl">${i+1}차 — ${s.label}</div>
+      <div class="row"><span class="lbl">상환 전 잔액</span><span class="val">${f(s.balBefore)}</span></div>
+      <div class="row"><span class="lbl">중도상환액</span><span class="val navy">${f(s.prepay)}</span></div>
+      <div class="row"><span class="lbl">상환 후 잔액</span><span class="val">${f(s.balAfter)}</span></div>
+      <div class="row"><span class="lbl">새 월 납입액</span><span class="val green b">${f(s.newM)}</span></div>
+      <div class="row"><span class="lbl">월 절감액</span><span class="val green">▼ ${f(s.oldM-s.newM)}/월</span></div>
+      <div class="row"><span class="lbl">수수료</span>
+        <span class="val" style="color:${s.fee>0?'var(--red)':'var(--green)'}">
+          ${s.fee>0?f(s.fee):'무료 ✓ (5,500만 이내)'}
+        </span>
+      </div>
+    </div>`).join('');
+  document.getElementById('sc-save').textContent=f(totalSave);
+  document.getElementById('sc-fee').textContent=totalFee>0?f(totalFee):'0원 (전부 무료)';
+  document.getElementById('sc-net').textContent=f(netSave);
+  res.style.display='block';
+}
+
+/* ── 수수료 전후 비교 ── */
+function updCmp(){
+  const amt=pNum(document.getElementById('cmp-amt').value)||FREE_LIMIT;
+  const{b,m,rate,rem}=getMSt(st.paid);
+  const feeNow=calcFee(amt);
+  const balNow=Math.max(0,b-Math.min(amt,b));
+  const mNow=pmt(balNow,rate,rem);
+  const saveNow=Math.max(0,(m*rem-b)-(mNow*rem-balNow));
+  const netNow=saveNow-feeNow;
+  const now=new Date();
+  const moLeft=Math.max(0,Math.round((FEE_WIN-now)/(30.44*24*60*60*1000)));
+  const stFW=getMSt(Math.min(359,st.paid+moLeft));
+  const balLater=Math.max(0,stFW.b-Math.min(amt,stFW.b));
+  const mLater=pmt(balLater,stFW.rate,stFW.rem);
+  const saveLater=Math.max(0,(stFW.m*stFW.rem-stFW.b)-(mLater*stFW.rem-balLater));
+  const nowWins=netNow>=saveLater;
+  document.getElementById('cmp-result').innerHTML=`
+    <div class="cmp-row">
+      <div class="cmp-box${nowWins?' win':''}">
+        <div class="cmp-box-ttl">지금 상환</div>
+        <div class="cmp-box-amt">${f(saveNow)}</div>
+        <div class="cmp-box-sub">이자 절감</div>
+        <div style="margin-top:5px;font-size:11px;color:${feeNow>0?'var(--red)':'var(--green)'}">
+          ${feeNow>0?'수수료 −'+f(feeNow):'수수료 없음 ✓'}</div>
+        <div style="margin-top:4px;font-size:12px;font-weight:700;color:var(--navy)">순절감 ${f(netNow)}</div>
+      </div>
+      <div class="cmp-box${!nowWins?' win':''}">
+        <div class="cmp-box-ttl">2029.04 이후</div>
+        <div class="cmp-box-amt">${f(saveLater)}</div>
+        <div class="cmp-box-sub">이자 절감</div>
+        <div style="margin-top:5px;font-size:11px;color:var(--green)">수수료 없음 ✓</div>
+        <div style="margin-top:4px;font-size:12px;font-weight:700;color:var(--navy)">순절감 ${f(saveLater)}</div>
+      </div>
+    </div>
+    <div style="font-size:12px;text-align:center;margin-top:8px;color:var(--mid)">
+      ${nowWins?`👍 지금 상환이 ${f(netNow-saveLater)} 더 유리합니다`:`⏳ ${moLeft}개월 기다렸다 상환이 ${f(saveLater-netNow)} 더 유리합니다`}
+    </div>
+    <div style="font-size:10px;text-align:center;margin-top:4px;color:var(--light)">
+      ※ 수수료 면제까지 약 ${moLeft}개월 / 대기 중 잔액 ${f(stFW.b)}
+    </div>`;
+}
+
+/* ── 이벤트 ── */
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+    document.getElementById('panel-'+t.dataset.t).classList.add('on');
+    if(t.dataset.t==='total')updTotal();
+    if(t.dataset.t==='scenario'){renderScEvs();updCmp();}
+  });
+});
+document.getElementById('paid-count').addEventListener('change',function(){
+  st.paid=Math.max(0,Math.min(359,parseInt(this.value)||0));
+  this.value=st.paid;updPaidYM();save();updMortgage();
+});
+document.getElementById('prepay-sl').addEventListener('input',function(){
+  st.prepay=parseInt(this.value)||0;
+  document.getElementById('prepay-inp').value=fInp(st.prepay);
+  setPct(this);updMortgage();
+});
+document.getElementById('prepay-inp').addEventListener('change',function(){
+  const b=getMSt(st.paid).b;
+  st.prepay=Math.max(0,Math.min(b,pNum(this.value)));
+  this.value=fInp(st.prepay);
+  const sl=document.getElementById('prepay-sl');
+  sl.value=Math.min(st.prepay,parseInt(sl.max));setPct(sl);save();updMortgage();
+});
+document.getElementById('var-cofix').addEventListener('change',function(){
+  st.varCofix=parseFloat(this.value)||2.90;
+  document.getElementById('var-total').textContent='= '+((st.varCofix+1.58).toFixed(2))+'%';
+  save();updMortgage();
+});
+document.getElementById('income-inp').addEventListener('change',function(){
+  st.income=pNum(this.value);
+  this.value=st.income?Math.round(st.income).toLocaleString('ko-KR'):'';
+  save();updDTI();
+});
+
+/* ── 초기 렌더 ── */
+(function init(){
+  document.getElementById('today').textContent=new Date().toLocaleDateString('ko-KR',{month:'short',day:'numeric'});
+  document.getElementById('paid-count').value=st.paid;
+  updPaidYM();
+  const cofix=st.varCofix||2.90;
+  document.getElementById('var-cofix').value=cofix.toFixed(2);
+  document.getElementById('var-total').textContent='= '+((cofix+1.58).toFixed(2))+'%';
+  const sl=document.getElementById('prepay-sl');
+  sl.value=Math.min(st.prepay||0,parseInt(sl.max));
+  document.getElementById('prepay-inp').value=fInp(st.prepay||0);
+  if(st.income)document.getElementById('income-inp').value=Math.round(st.income).toLocaleString('ko-KR');
+  renderLoans();updMortgage();updTotal();
+})();
+
+/* ── 서비스 워커 등록 ── */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
